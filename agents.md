@@ -16,10 +16,13 @@ a GitHub account. Talk to them in plain words about what the tool does, never
 about files or code. At the end, they scan a QR code with the app and the
 tool is on their phone.
 
-The steps:
+Make it as interactive as you can: the person should see and try their tool
+within minutes, and shape it by reacting to what they see, not by describing
+it all up front. The steps:
 
 1. Start from a template.
-2. Build the tool, and check it is valid.
+2. Build the tool with the person, with a live preview they can try as it
+   changes, and check it is valid.
 3. Pack it as a `.tool` file and publish it at a web address.
 4. Give the person the link as a QR code.
 
@@ -41,6 +44,26 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
 `icon.svg` for it.
 
 ## 2. Build the tool
+
+### Together, with a live preview
+
+- Ask only what you need to start: what the tool is for and who will use it
+  with them. Build the smallest version that works, show it, and grow it from
+  their reactions.
+- Show a live preview that follows your changes, with whatever you can do:
+  serve the folder with a server that reloads on change (for example
+  `npx live-server`), open it in a browser you control, show it as an
+  artifact, or send a screenshot after each change. If the person can open it
+  on their phone, suggest it: the tool is made for a phone screen.
+- Outside the app, `__api.js` has no app to answer it, so stand in for it in
+  the preview: a small fake of the tool API (see "Talking to the app") that
+  keeps operations in memory or `localStorage`, runs the tool's own
+  `schema.json` and `validate.js` on each one, and can play several people
+  (for example `?person=joan` in a second tab), so they can try sharing for
+  real. Keep the fake outside the tool, such as in a `preview/` folder that
+  stays out of the `.tool` file, and leave the real `__api.js` in place.
+- After each change, say in a sentence what changed in the tool and ask what
+  to adjust next. Many small steps, each one something they can see.
 
 ### Files
 
@@ -110,8 +133,8 @@ import {
 	createSpace,
 	joinSpace,
 	listTopics,
+	me,
 	myKeyBundle,
-	profile,
 	removeMember,
 	subscribeLogs,
 	subscribeMembers,
@@ -134,11 +157,13 @@ import {
   after each change, and returns a function that stops it. There is one log
   per author, `{ author, ops }`, with that author's valid operations oldest
   first. An operation is `{ hash, author, timestamp, type, payload }`.
-- `profile()` resolves with `{ name, avatarBlobHash, author }` of the person
-  using the tool. `avatarBlobHash` is missing when they have no photo.
-  `author` is the id on the operations they write and their `member` id in
-  private topics: compare it with `op.author` to tell which operations are
-  theirs, such as to mark their vote or show a close button on their poll.
+- `me()` resolves with the id of the person using the tool: the `author` of
+  the operations they write and their `member` id in private topics. Compare
+  it with `op.author` to tell which operations are theirs, such as to mark
+  their vote or show a close button on their poll.
+- The app keeps no names or photos. A tool that shows who did what keeps them
+  itself, for example a `set-name` operation whose latest one per author is
+  that person's name, asked for the first time they use the tool.
 - `blobUrl(blobHash)` gives a URL to show a blob with, such as an `<img>` source.
 
 ### Private topics
@@ -168,14 +193,6 @@ Data only ever grows: there is no update or delete. To change or remove
 something, publish another operation that says so (for example `remove-item`
 with the hash of the `add-item` in its payload) and work out the current state from
 the whole log.
-
-### Trying it
-
-Show the person the tool as you go, in whatever way you have: serve the folder
-and open `index.html`, take screenshots, or anything else. Outside the app,
-`__api.js` has no app to answer it, so stand in for it as you see fit (for
-example with a small fake that keeps operations in memory); just leave the real
-`__api.js` in the tool.
 
 ### Check it is valid
 
@@ -216,8 +233,9 @@ A tool travels as one file ending in `.tool`: a zip of the tool's folder with
 another name, which the app is registered to open.
 
 1. Zip the folder's contents, with `manifest.json` at the zip's root, leaving
-   out `.git`, and name it after the tool: `compra.tool`, not `compra.zip`.
-   For example, from inside the folder: `zip -r ../compra.tool . -x '.git/*'`.
+   out `.git` and anything only for the preview, and name it after the tool:
+   `compra.tool`, not `compra.zip`. For example, from inside the folder:
+   `zip -r ../compra.tool . -x '.git/*' -x 'preview/*'`.
    It must stay under 16 MB, and should pass the check above.
 2. Put it where it gets a direct HTTPS link that downloads the file:
    - If the person has GitHub and `gh` is set up, a release:
