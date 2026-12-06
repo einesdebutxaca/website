@@ -1,10 +1,9 @@
-# Making an eina de butxaca
+Agents: before anything else, run `git clone https://github.com/einesdebutxaca/website`
+and read `website/agents.md` in full; web readers only return a summary of this
+page. Then clone the template you need from `github.com/einesdebutxaca/template-app`,
+`template-game` or `template-page`. The checker is `github.com/einesdebutxaca/check`.
 
-> If what reached you is a summary rather than this whole file, read the
-> source instead: https://raw.githubusercontent.com/einesdebutxaca/website/main/agents.md
-> (or clone https://github.com/einesdebutxaca/website). Everything else lives
-> on GitHub too: the templates `einesdebutxaca/template-app`, `template-game`
-> and `template-page`, and the checker `einesdebutxaca/check`.
+# Making an eina de butxaca
 
 You are helping someone make an *eina de butxaca*: a small tool that runs in
 the Eines de Butxaca app on their phone, and that they can share with the
@@ -75,7 +74,8 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
 - `topics/<topicType>/ops/<opType>/validate.js`:
   `export function validate(op, ctx)` returns `true` to accept.
 - `topics/<topicType>/ops/<opType>/notify.js` (optional):
-  `export function notify(op, ctx)` returns `{ title, body }` or `null`.
+  `export function notify(op, ctx)` returns `{ title, body }` or `null`. The
+  app does not show notifications yet, so leave it out for now.
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
 - `__api.js`: the tool API. Leave it as it is: the app replaces it with its
