@@ -4,13 +4,24 @@ The site at https://einesdebutxaca.cat, served by GitHub Pages. Plain HTML, no b
 
 ## Starter instructions for agents
 
-`agents.md` is what people point their coding agent at to make an eina de butxaca: the tool
-format, the tool API, the preview in the template repos, publishing a zip and handing over the
-QR code.
+[`agents.md`](agents.md) is what people point their coding agent at to make an eina de butxaca:
+the tool format, the tool API, checking it, packing a `.tool` file and handing over the QR code.
+Agents that only see web pages through a summary can read it here in full.
+
+What it builds on, all public:
+
+- [einesdebutxaca/template-app](https://github.com/einesdebutxaca/template-app): lists, trackers
+  and everyday tools.
+- [einesdebutxaca/template-game](https://github.com/einesdebutxaca/template-game): something
+  playful on a canvas.
+- [einesdebutxaca/template-page](https://github.com/einesdebutxaca/template-page): a simple
+  website.
+- [einesdebutxaca/check](https://github.com/einesdebutxaca/check): checks a `.tool` file the way
+  the app does before installing it.
 
 ## Install links
 
-A published tool is `https://einesdebutxaca.cat/install?url=<zip>` (see `src-tauri/src/links.rs`
+A published tool is `https://einesdebutxaca.cat/install?url=<.tool file>` (see `src-tauri/src/links.rs`
 in einesdebutxaca).
 
 - On a phone with the app installed, the OS hands that link to the app. It checks this site's

@@ -1,5 +1,11 @@
 # Making an eina de butxaca
 
+> If what reached you is a summary rather than this whole file, read the
+> source instead: https://raw.githubusercontent.com/einesdebutxaca/website/main/agents.md
+> (or clone https://github.com/einesdebutxaca/website). Everything else lives
+> on GitHub too: the templates `einesdebutxaca/template-app`, `template-game`
+> and `template-page`, and the checker `einesdebutxaca/check`.
+
 You are helping someone make an *eina de butxaca*: a small tool that runs in
 the Eines de Butxaca app on their phone, and that they can share with the
 people they want to use it with. Their data syncs between those people, with
@@ -65,8 +71,24 @@ Topic type and operation type names use lowercase letters, digits and dashes.
 - `validate` and `notify` are pure and small: no clock, no randomness, no
   imports. They only see the operation and, through `ctx.get(hash)` and
   `ctx.getLog(hash, n)`, the operations it depends on.
+- In a template, list a folder before reading it: `lib/` holds large
+  minified libraries that you never need to read.
 - Anyone with the link can write to a public topic, so `validate` must reject
   what the tool does not expect.
+
+### What `validate` sees
+
+- `op` is `{ hash, author, timestamp, type, payload, deps }`. `author` is an
+  id, the same on every device for that person. `deps` lists the `refs`
+  given to `createOperation` first, in order, then the latest operations the
+  author had seen in the topic.
+- `ctx.get(hash)` returns another operation, in the same shape, or `null` if
+  it is not among those `op` depends on (directly or through their own
+  `deps`), or if it was refused. So anything a rule needs to look at, such as
+  the poll a vote is for, must be in `refs`.
+- `ctx.getLog(hash, n)` returns up to `n` operations of the same author, in
+  the same topic, ending with that one, oldest first.
+- Return exactly `true` to accept. Anything else, or throwing, refuses.
 
 ### Data
 
@@ -181,9 +203,9 @@ with `author`:
 }
 ```
 
-In `validate`, `op.deps` holds the `refs` first, so `ctx.get(op.deps[0])` is
-the operation the first ref names. Cover what each rule refuses as well as
-what it accepts.
+The check gives `validate` the same `op` and `ctx` as the app (see "What
+`validate` sees"), so `ctx.get(op.deps[0])` is the operation the first ref
+names. Cover what each rule refuses as well as what it accepts.
 
 ## 3. Publish it
 
