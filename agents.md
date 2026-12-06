@@ -13,7 +13,7 @@ tool is on their phone.
 The steps:
 
 1. Start from a template.
-2. Build the tool, checking it in the preview.
+2. Build the tool, and check it is valid.
 3. Publish it as a zip at a web address.
 4. Give the person the link as a QR code.
 
@@ -51,7 +51,6 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
   and keep it true when the tool's structure changes.
 - `__api.js`: the tool API. Leave it as it is: the app replaces it with its
   own when it runs the tool.
-- `preview/`: the preview (see below). It is not part of the tool.
 
 Topic type and operation type names use lowercase letters, digits and dashes.
 
@@ -145,32 +144,33 @@ something, publish another operation that says so (for example `remove-item`
 with the hash of the `add-item` in `refs`) and work out the current state from
 the whole log.
 
-### Preview
+### Trying it
 
-`preview/` plays the part of the app in a browser, so you and the person can
-try the tool while you build it:
+Show the person the tool as you go, in whatever way you have: serve the folder
+and open `index.html`, take screenshots, or anything else. Outside the app,
+`__api.js` has no app to answer it, so stand in for it as you see fit (for
+example with a small fake that keeps operations in memory); just leave the real
+`__api.js` in the tool.
 
-- Serve the tool's folder with any local web server (for example
-  `npx serve`, `python3 -m http.server`, or your own way of showing a page)
-  and open `/preview/`.
-- Each browser tab is a different person (`?person=Joan`, or the "Open as"
-  button), all sharing the same data, so sharing and private topics can be
-  tried for real.
-- Every operation goes through the tool's own `schema.json` and
-  `validate.js`. When one is refused, the reason shows above the tool and in
-  the console.
-- The tool reloads when its main files change, and keeps its data. "Start
-  over" clears it.
+### Check it is valid
 
-If you can show web pages to the person, show them the preview: it is the
-quickest way to agree on what the tool does.
+Before publishing, zip the tool (see below) and check the zip at
+https://einesdebutxaca.github.io/check/. It makes the same checks the app makes
+before installing (manifest and icon, the files under `topics/`, every schema
+and script), runs in the browser and uploads nothing. Pick the zip, or open the
+page with `?url=<the zip's address>`. The result is in the `#result` element,
+whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
+
+Give each `schema.json` an `examples` array of payloads the tool writes: the
+check runs each through the schema and `validate.js`, which catches rules that
+refuse what the tool itself writes.
 
 ## 3. Publish it
 
 The app installs a tool from a zip at a web address.
 
 1. Zip the folder's contents, with `manifest.json` at the zip's root, leaving
-   out `preview/` and `.git`. It must stay under 16 MB.
+   out `.git`. It must stay under 16 MB, and should pass the check above.
 2. Put it where it gets a direct HTTPS link that downloads the zip:
    - If the person has GitHub and `gh` is set up, a release:
      `gh release create v1 tool.zip`, then use the asset's download URL.
