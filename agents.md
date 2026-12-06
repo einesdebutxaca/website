@@ -70,7 +70,7 @@ Topic type and operation type names use lowercase letters, digits and dashes.
   be met otherwise, and say so.
 - `validate` and `notify` are pure and small: no clock, no randomness, no
   imports. They only see the operation and, through `ctx.get(hash)` and
-  `ctx.getLog(hash, n)`, the operations it depends on.
+  `ctx.getLog(hash, n)`, the operations its author had seen.
 - In a template, list a folder before reading it: `lib/` holds large
   minified libraries that you never need to read.
 - Anyone with the link can write to a public topic, so `validate` must reject
@@ -78,14 +78,13 @@ Topic type and operation type names use lowercase letters, digits and dashes.
 
 ### What `validate` sees
 
-- `op` is `{ hash, author, timestamp, type, payload, deps }`. `author` is an
-  id, the same on every device for that person. `deps` lists the `refs`
-  given to `createOperation` first, in order, then the latest operations the
-  author had seen in the topic.
+- `op` is `{ hash, author, timestamp, type, payload }`. `author` is an id,
+  the same on every device for that person.
 - `ctx.get(hash)` returns another operation, in the same shape, or `null` if
-  it is not among those `op` depends on (directly or through their own
-  `deps`), or if it was refused. So anything a rule needs to look at, such as
-  the poll a vote is for, must be in `refs`.
+  its author had not seen it when writing `op`, or if it was refused. An
+  operation refers to others by carrying their hashes in its payload, such as
+  the poll a vote is for in `{ poll, choices }`, and the rule looks them up
+  with `ctx.get(op.payload.poll)`.
 - `ctx.getLog(hash, n)` returns up to `n` operations of the same author, in
   the same topic, ending with that one, oldest first.
 - Return exactly `true` to accept. Anything else, or throwing, refuses.
@@ -127,13 +126,14 @@ import {
   something everyone can work out, like `topic('comments', itemHash)`.
 - `listTopics()` resolves with `{ id, topicType, key }[]`: the topics this
   device is subscribed to.
-- `createOperation(topicId, opType, payload, refs = [])` resolves with the new
-  operation's hash, or rejects if the tool's rules refuse it. `refs` are the
-  hashes of operations this one is about, such as the item an edit changes.
+- `createOperation(topicId, opType, payload)` resolves with the new
+  operation's hash, or rejects if the tool's rules refuse it. To be about
+  other operations, such as the item an edit changes, put their hashes in the
+  payload.
 - `subscribeLogs(topicId, onLogs)` calls `onLogs` with the topic's logs, now and
   after each change, and returns a function that stops it. There is one log
   per author, `{ author, ops }`, with that author's valid operations oldest
-  first. An operation is `{ hash, author, timestamp, type, payload, deps }`.
+  first. An operation is `{ hash, author, timestamp, type, payload }`.
 - `profile()` resolves with `{ name, avatarBlobHash, author }` of the person
   using the tool. `avatarBlobHash` is missing when they have no photo.
   `author` is the id on the operations they write and their `member` id in
@@ -166,7 +166,7 @@ or write; everyone else sees nothing, not even on the mailbox.
 
 Data only ever grows: there is no update or delete. To change or remove
 something, publish another operation that says so (for example `remove-item`
-with the hash of the `add-item` in `refs`) and work out the current state from
+with the hash of the `add-item` in its payload) and work out the current state from
 the whole log.
 
 ### Trying it
@@ -192,23 +192,23 @@ Without anything else, the check only looks at the schemas, not at what
 root (the app ignores it): for each topic type, operations written one after
 the other, each depending on all those accepted before it. Each must be
 accepted, or refused if the step says `"refused": true`. A step may give
-itself a `name` so later steps can point at it in `refs`, and say who wrote it
-with `author`:
+itself a `name`, which is also its hash, so later steps refer to it by that
+name in their payload; and it may say who wrote it with `author`:
 
 ```json
 {
   "polls": [
     { "name": "poll", "author": "marta", "type": "create-poll", "payload": { "question": "Sopar?", "options": ["Dijous", "Divendres"] } },
-    { "author": "joan", "type": "vote", "payload": { "option": 1 }, "refs": ["poll"] },
-    { "author": "joan", "type": "close-poll", "payload": {}, "refs": ["poll"], "refused": true },
-    { "author": "marta", "type": "close-poll", "payload": {}, "refs": ["poll"] }
+    { "author": "joan", "type": "vote", "payload": { "poll": "poll", "option": 1 } },
+    { "author": "joan", "type": "close-poll", "payload": { "poll": "poll" }, "refused": true },
+    { "author": "marta", "type": "close-poll", "payload": { "poll": "poll" } }
   ]
 }
 ```
 
 The check gives `validate` the same `op` and `ctx` as the app (see "What
-`validate` sees"), so `ctx.get(op.deps[0])` is the operation the first ref
-names. Cover what each rule refuses as well as what it accepts.
+`validate` sees"), so in the vote above `ctx.get(op.payload.poll)` is the
+poll. Cover what each rule refuses as well as what it accepts.
 
 ## 3. Publish it
 
