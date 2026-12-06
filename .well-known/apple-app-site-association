@@ -3,9 +3,9 @@
 		"details": [
 			{
 				"appIDs": ["TEAMID.cat.einesdebutxaca.app"],
-				"components": [{ "/": "/t/*" }],
+				"components": [{ "/": "/install*" }],
 				"appID": "TEAMID.cat.einesdebutxaca.app",
-				"paths": ["/t/*"]
+				"paths": ["/install*"]
 			}
 		]
 	}

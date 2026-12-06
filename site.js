@@ -1,21 +1,23 @@
 // Pages are written in Catalan; this swaps in English when the visitor prefers
-// it, and on 404.html recognises tool links, which GitHub Pages can only serve
-// through its not-found page.
+// it, and on install/ hands the tool link to the app.
 
 const english = {
 	tagline: 'Little tools for your pocket.',
-	lead: 'Make small tools, use them, and share them with anyone through a link.',
-	share_title: 'Share with a link',
-	share_body:
-		'When someone sends you a tool link, open it on a phone with the app installed and the tool opens straight away.',
+	lead: 'Small everyday tools that you make with your coding agent and share with anyone you want.',
+	make_title: 'Make your tool',
+	make_body:
+		'Ask your coding agent (Claude, Cursor or whichever you use) for it, and tell it to follow these instructions:',
+	install_title: 'Install it by scanning a code',
+	install_body:
+		'When the tool is ready, the agent gives you a QR code. Open Eines de Butxaca, tap + and scan it.',
 	get_title: 'Get the app',
 	get_body: 'Coming soon to Android, iOS and desktop.',
-	tool_title: 'Someone has shared a tool with you',
+	tool_title: 'A tool for your pocket',
 	tool_body: 'Open it with Eines de Butxaca to start using it.',
 	tool_open: 'Open in the app',
 	tool_get: "Don't have the app?",
-	tool_hint:
-		'Shared links last a week. If the tool does not open, ask whoever shared it to share it again.',
+	link_broken_title: 'This link does not lead to a tool',
+	link_broken_body: 'It may have been copied wrong. Ask whoever gave it to you to send it again.',
 	missing_title: 'This page does not exist',
 	missing_body: 'The address may be mistyped, or the page may have moved.',
 	missing_home: 'Go to the home page',
@@ -72,20 +74,23 @@ document.querySelector('.lang')?.addEventListener('click', () => {
 	applyLanguage(language);
 });
 
-// Mirrors bundle_hash_in in einesdebutxaca's src-tauri/src/sharing.rs: a
-// BLAKE3 hash, as hex (what the app writes) or base32.
-function bundleHashIn(pathname) {
-	const match = pathname.match(/^\/t\/([^/]+)\/*$/);
-	if (!match) return null;
-	const hash = match[1];
-	return /^[0-9a-f]{64}$/i.test(hash) || /^[a-z2-7]{52}$/i.test(hash) ? hash : null;
+// Mirrors zip_url_in in einesdebutxaca's src-tauri/src/links.rs: the tool's
+// zip is at an https address, in the url parameter.
+function zipUrlIn(search) {
+	const url = new URLSearchParams(search).get('url');
+	try {
+		return new URL(url).protocol === 'https:' ? url : null;
+	} catch {
+		return null;
+	}
 }
 
 const toolView = document.getElementById('tool');
 if (toolView) {
-	const hash = bundleHashIn(location.pathname);
-	if (hash) {
-		document.getElementById('open').href = `einesdebutxaca://tool/${hash}`;
+	const zip = zipUrlIn(location.search);
+	if (zip) {
+		document.getElementById('open').href =
+			`einesdebutxaca://install?url=${encodeURIComponent(zip)}`;
 		toolView.hidden = false;
 	} else {
 		document.getElementById('missing').hidden = false;

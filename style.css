@@ -150,3 +150,14 @@ footer {
 [hidden] {
 	display: none !important;
 }
+
+a.code {
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 1.05em;
+	padding: 0.2em 0.5em;
+	border-radius: 8px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	color: var(--accent);
+	text-decoration: none;
+}

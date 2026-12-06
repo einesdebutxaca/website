@@ -2,16 +2,22 @@
 
 The site at https://einesdebutxaca.cat, served by GitHub Pages. Plain HTML, no build step.
 
-## Shared tool links
+## Starter instructions for agents
 
-The app shares tools as `https://einesdebutxaca.cat/t/<hash>` (see `src-tauri/src/sharing.rs` in einesdebutxaca).
+`agents.md` is what people point their coding agent at to make an eina de butxaca: the tool
+format, the tool API, the preview in the template repos, publishing a zip and handing over the
+QR code.
+
+## Install links
+
+A published tool is `https://einesdebutxaca.cat/install?url=<zip>` (see `src-tauri/src/links.rs`
+in einesdebutxaca).
 
 - On a phone with the app installed, the OS hands that link to the app. It checks this site's
   `.well-known/assetlinks.json` (Android) and `.well-known/apple-app-site-association` (iOS)
   to decide whether to.
-- Everyone else (desktop, no app, in-app browsers) lands on the site. GitHub Pages has no
-  rewrites, so `/t/<hash>` falls through to `404.html`, which shows an "open in the app" button
-  pointing to `einesdebutxaca://tool/<hash>`.
+- Everyone else (desktop, no app, in-app browsers) lands on `install/`, which shows an "open in
+  the app" button pointing to `einesdebutxaca://install?url=<zip>`.
 
 `.nojekyll` must stay. Without it, Jekyll drops `.well-known/`.
 
