@@ -14,7 +14,7 @@ The steps:
 
 1. Start from a template.
 2. Build the tool, and check it is valid.
-3. Publish it as a zip at a web address.
+3. Pack it as a `.tool` file and publish it at a web address.
 4. Give the person the link as a QR code.
 
 ## 1. Start from a template
@@ -154,11 +154,12 @@ example with a small fake that keeps operations in memory); just leave the real
 
 ### Check it is valid
 
-Before publishing, zip the tool (see below) and check the zip at
+Before publishing, pack the tool into its `.tool` file (see below) and check
+it at
 https://einesdebutxaca.github.io/check/. It makes the same checks the app makes
 before installing (manifest and icon, the files under `topics/`, every schema
-and script), runs in the browser and uploads nothing. Pick the zip, or open the
-page with `?url=<the zip's address>`. The result is in the `#result` element,
+and script), runs in the browser and uploads nothing. Pick the file, or open
+the page with `?url=<the file's address>`. The result is in the `#result` element,
 whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
 
 Without anything else, the check only looks at the schemas, not at what
@@ -186,19 +187,22 @@ what it accepts.
 
 ## 3. Publish it
 
-The app installs a tool from a zip at a web address.
+A tool travels as one file ending in `.tool`: a zip of the tool's folder with
+another name, which the app is registered to open.
 
 1. Zip the folder's contents, with `manifest.json` at the zip's root, leaving
-   out `.git`. It must stay under 16 MB, and should pass the check above.
-2. Put it where it gets a direct HTTPS link that downloads the zip:
+   out `.git`, and name it after the tool: `compra.tool`, not `compra.zip`.
+   For example, from inside the folder: `zip -r ../compra.tool . -x '.git/*'`.
+   It must stay under 16 MB, and should pass the check above.
+2. Put it where it gets a direct HTTPS link that downloads the file:
    - If the person has GitHub and `gh` is set up, a release:
-     `gh release create v1 tool.zip`, then use the asset's download URL.
+     `gh release create v1 compra.tool`, then use the asset's download URL.
    - Otherwise, an anonymous file host. For example
      [Litterbox](https://litterbox.catbox.moe), which keeps files for up to
      three days:
-     `curl -F reqtype=fileupload -F time=72h -F fileToUpload=@tool.zip https://litterbox.catbox.moe/resources/internals/api.php`
+     `curl -F reqtype=fileupload -F time=72h -F fileToUpload=@compra.tool https://litterbox.catbox.moe/resources/internals/api.php`
      prints the link. [Catbox](https://catbox.moe) keeps them for good:
-     `curl -F reqtype=fileupload -F fileToUpload=@tool.zip https://catbox.moe/user/api.php`.
+     `curl -F reqtype=fileupload -F fileToUpload=@compra.tool https://catbox.moe/user/api.php`.
      Any host that gives a direct HTTPS link to the file works.
 
 A temporary host is fine: once installed, the tool lives on the person's
@@ -206,10 +210,10 @@ phone.
 
 ## 4. Hand it over
 
-The link is the zip's address, percent-encoded, in:
+The link is the `.tool` file's address, percent-encoded, in:
 
 ```
-https://einesdebutxaca.cat/install?url=<the zip's address>
+https://einesdebutxaca.cat/install?url=<the file's address>
 ```
 
 Show it to the person as a QR code, in whatever way you can: an image, a page
@@ -217,8 +221,13 @@ you open for them, or the terminal. Show the link itself too, so they can tap
 it on their phone. Then tell them: open Eines de Butxaca, tap **+**, and scan
 the code.
 
-The app checks the tool before installing it. If something is wrong (the
-link does not download a zip, a schema does not compile, a `validate.js` does
+The `.tool` file itself works too: opened on a phone or computer with the app
+(sent in a chat, downloaded, or by email), it installs the tool the same way.
+Mention it, as it is the easiest way to pass the tool on to others.
+
+The app checks the tool, then shows its name and icon and asks before
+installing it. If something is wrong (the
+link does not download a `.tool` file, a schema does not compile, a `validate.js` does
 not load), it refuses and says why: fix it, publish again, and give them the
 new link.
 
