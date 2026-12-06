@@ -134,8 +134,11 @@ import {
   after each change, and returns a function that stops it. There is one log
   per author, `{ author, ops }`, with that author's valid operations oldest
   first. An operation is `{ hash, author, timestamp, type, payload, deps }`.
-- `profile()` resolves with `{ name, avatarBlobHash }` of the person using the
-  tool. `avatarBlobHash` is missing when they have no photo.
+- `profile()` resolves with `{ name, avatarBlobHash, author }` of the person
+  using the tool. `avatarBlobHash` is missing when they have no photo.
+  `author` is the id on the operations they write and their `member` id in
+  private topics: compare it with `op.author` to tell which operations are
+  theirs, such as to mark their vote or show a close button on their poll.
 - `blobUrl(blobHash)` gives a URL to show a blob with, such as an `<img>` source.
 
 ### Private topics
