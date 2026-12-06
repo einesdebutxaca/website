@@ -161,9 +161,28 @@ and script), runs in the browser and uploads nothing. Pick the zip, or open the
 page with `?url=<the zip's address>`. The result is in the `#result` element,
 whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
 
-Give each `schema.json` an `examples` array of payloads the tool writes: the
-check runs each through the schema and `validate.js`, which catches rules that
-refuse what the tool itself writes.
+Without anything else, the check only looks at the schemas, not at what
+`validate.js` decides. To test the rules, add a `checks.json` at the tool's
+root (the app ignores it): for each topic type, operations written one after
+the other, each depending on all those accepted before it. Each must be
+accepted, or refused if the step says `"refused": true`. A step may give
+itself a `name` so later steps can point at it in `refs`, and say who wrote it
+with `author`:
+
+```json
+{
+  "polls": [
+    { "name": "poll", "author": "marta", "type": "create-poll", "payload": { "question": "Sopar?", "options": ["Dijous", "Divendres"] } },
+    { "author": "joan", "type": "vote", "payload": { "option": 1 }, "refs": ["poll"] },
+    { "author": "joan", "type": "close-poll", "payload": {}, "refs": ["poll"], "refused": true },
+    { "author": "marta", "type": "close-poll", "payload": {}, "refs": ["poll"] }
+  ]
+}
+```
+
+In `validate`, `op.deps` holds the `refs` first, so `ctx.get(op.deps[0])` is
+the operation the first ref names. Cover what each rule refuses as well as
+what it accepts.
 
 ## 3. Publish it
 
