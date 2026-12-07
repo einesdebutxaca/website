@@ -71,7 +71,9 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
 - `icon.svg`: the tool's logo. Redraw it when the tool's purpose changes.
 - `index.html`, `app.js`, `style.css`: the tool's interface.
 - `topics/<topicType>/topic.json`: `{ "private": true | false }`.
-- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload.
+- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload,
+  with `"refersTo"` on each field that holds another operation's hash (see
+  "Check it is valid").
 - `topics/<topicType>/ops/<opType>/validate.js`:
   `export function validate(op, ctx)` returns `true` to accept.
 - `topics/<topicType>/ops/<opType>/notify.js` (optional):
@@ -111,7 +113,8 @@ Topic type and operation type names use lowercase letters, digits and dashes.
   its author had not seen it when writing `op`, or if it was refused. An
   operation refers to others by carrying their hashes in its payload, such as
   the poll a vote is for in `{ poll, choices }`, and the rule looks them up
-  with `ctx.get(op.payload.poll)`.
+  with `ctx.get(op.payload.poll)`. Mark such fields in the schema with
+  `"refersTo"` (see "Check it is valid").
   It only reaches operations in the same topic: anything a rule must check
   against has to be written in that topic, such as a game's start, joins and
   moves all in `topic('game', key)`, with only an announcement in a lobby.
@@ -236,28 +239,32 @@ and script), runs in the browser and uploads nothing. Pick the file, or open
 the page with `?url=<the file's address>`. The result is in the `#result` element,
 whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
 
-Without anything else, the check only looks at the schemas, not at what
-`validate.js` decides. To test the rules, add a `checks.json` at the tool's
-root (the app ignores it): for each topic type, operations written one after
-the other, each depending on all those accepted before it. Each must be
-accepted, or refused if the step says `"refused": true`. A step may give
-itself a `name`, which is also its hash, so later steps refer to it by that
-name in their payload; and it may say who wrote it with `author`:
+It also tries every `validate.js` on a few hundred operations it makes up from
+your schemas, and reports a rule that never finishes, uses `Math.random` or
+something it does not have in the app (such as `Date`), or accepts an
+operation that refers to one that does not exist or is of the wrong type.
+
+For that last one, mark in the schema every field that holds the hash of
+another operation, with `"refersTo"` and the operation type it refers to (or a
+list of them). The app ignores it; the check fills those fields with hashes of
+earlier operations of the right type, of another type, and of none:
 
 ```json
 {
-  "polls": [
-    { "name": "poll", "author": "marta", "type": "create-poll", "payload": { "question": "Sopar?", "options": ["Dijous", "Divendres"] } },
-    { "author": "joan", "type": "vote", "payload": { "poll": "poll", "option": 1 } },
-    { "author": "joan", "type": "close-poll", "payload": { "poll": "poll" }, "refused": true },
-    { "author": "marta", "type": "close-poll", "payload": { "poll": "poll" } }
-  ]
+  "type": "object",
+  "required": ["poll", "option"],
+  "additionalProperties": false,
+  "properties": {
+    "poll": { "type": "string", "minLength": 1, "maxLength": 128, "refersTo": "create-poll" },
+    "option": { "type": "integer", "minimum": 0 }
+  }
 }
 ```
 
-The check gives `validate` the same `op` and `ctx` as the app (see "What
-`validate` sees"), so in the vote above `ctx.get(op.payload.poll)` is the
-poll. Cover what each rule refuses as well as what it accepts.
+Give each schema `examples`: the check mixes their parts without references
+into what it makes up, and notes an operation type whose rule refused
+everything it tried.
+Fix every problem it lists, and read its notes.
 
 ## 3. Publish it
 
