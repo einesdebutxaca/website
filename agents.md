@@ -39,8 +39,8 @@ Without git, download a template as a zip, for example
 `https://github.com/einesdebutxaca/template-app/archive/refs/heads/main.zip`.
 
 Read the template's `AGENTS.md` before changing anything: it says how that
-kind of tool is built. Give the tool its name in `manifest.json` and redraw
-`icon.svg` for it.
+kind of tool is built. Give the tool its name in `manifest.json`, redraw
+`icon.svg` for it, and say in `README.md`'s first lines what it is for.
 
 ## 2. Build the tool
 
@@ -84,6 +84,10 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
   messages").
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
+- `README.md`: says that the folder is an eina de butxaca and points to this
+  guide, so whoever gets the `.tool` file later, person or agent, knows what it
+  is and how to change it. Keep it, and say in its first lines what the tool
+  is for.
 - No `__api.js`: the app serves it to the tool as it runs. Do not write one;
   the app would ignore it.
 
