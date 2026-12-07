@@ -54,13 +54,14 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
   `npx live-server`), open it in a browser you control, show it as an
   artifact, or send a screenshot after each change. If the person can open it
   on their phone, suggest it: the tool is made for a phone screen.
-- Outside the app, `__api.js` has no app to answer it, so stand in for it in
-  the preview: a small fake of the tool API (see "Talking to the app") that
+- Outside the app, nothing serves `./__api.js`, so stand in for it in the
+  preview: a small fake of the tool API (see "Talking to the app") that
   keeps operations in memory or `localStorage`, runs the tool's own
   `schema.json` and `validate.js` on each one, and can play several people
   (for example `?person=joan` in a second tab), so they can try sharing for
   real. Keep the fake outside the tool, such as in a `preview/` folder that
-  stays out of the `.tool` file, and leave the real `__api.js` in place.
+  stays out of the `.tool` file, and have the preview serve it at
+  `./__api.js`.
 - After each change, say in a sentence what changed in the tool and ask what
   to adjust next. Many small steps, each one something they can see.
 
@@ -78,8 +79,8 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
   app does not show notifications yet, so leave it out for now.
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
-- `__api.js`: the tool API. Leave it as it is: the app replaces it with its
-  own when it runs the tool.
+- No `__api.js`: the app serves it to the tool as it runs. Do not write one;
+  the app would ignore it.
 
 Topic type and operation type names use lowercase letters, digits and dashes.
 
@@ -123,7 +124,8 @@ so nobody can write what the tool does not allow.
 ### Talking to the app
 
 A tool cannot reach anything outside its own folder. Its data goes through
-the tool API, which every tool finds at `./__api.js`:
+the tool API, which the app serves to every tool at `./__api.js` (its source
+is `toolkit/api.js` in https://github.com/einesdebutxaca/einesdebutxaca):
 
 ```js
 import {
