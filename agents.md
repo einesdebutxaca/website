@@ -77,6 +77,9 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
 - `topics/<topicType>/ops/<opType>/notify.js` (optional):
   `export function notify(op, ctx)` returns `{ title, body }` or `null`. The
   app does not show notifications yet, so leave it out for now.
+- `topics/<topicType>/ephemeral/<messageType>/schema.json` (optional): JSON
+  Schema for the payload of a short-lived message (see "Short-lived
+  messages").
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
 - No `__api.js`: the app serves it to the tool as it runs. Do not write one;
@@ -140,7 +143,9 @@ import {
 	listTopics,
 	me,
 	myKeyBundle,
+	onEphemeral,
 	removeMember,
+	sendEphemeral,
 	subscribeLogs,
 	subscribeMembers,
 	topic,
@@ -170,6 +175,28 @@ import {
   itself, for example a `set-name` operation whose latest one per author is
   that person's name, asked for the first time they use the tool.
 - `blobUrl(blobHash)` gives a URL to show a blob with, such as an `<img>` source.
+
+### Short-lived messages
+
+For what only matters right now to whoever has the tool open: a move while
+two people play, where someone's finger is, "typing…". They are never stored
+and never reach anyone later, so anything that must last is an operation.
+
+- Each kind is declared with
+  `topics/<topicType>/ephemeral/<messageType>/schema.json`, the JSON Schema
+  of its payload. There is no `validate.js` for them.
+- `sendEphemeral(topicId, messageType, payload)` sends it to everyone with the
+  tool open on that topic, and rejects if the payload does not fit the schema
+  or weighs more than 4 KB as JSON.
+- `onEphemeral(topicId, onMessage)` calls `onMessage` with each one that
+  arrives, `{ topicId, author, timestamp, type, payload }`, already checked
+  against its schema, and returns a function that stops it. What this device
+  sends does not come back to it, so show it straight away yourself.
+- They reach only people connected at that moment, and may arrive out of
+  order or not at all. Send state that can be applied twice (a position, not
+  "moved one left"), and repeat it now and then if missing one matters.
+- In a private topic, only members who may write can send, and messages from
+  anyone else are dropped.
 
 ### Private topics
 
