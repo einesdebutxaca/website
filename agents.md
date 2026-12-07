@@ -264,6 +264,30 @@ earlier operations of the right type, of another type, and of none:
 Give each schema `examples`: the check mixes their parts without references
 into what it makes up, and notes an operation type whose rule refused
 everything it tried.
+
+The made-up operations only catch what no rule should do; they do not know
+what this tool means each rule to accept. To test that, add a `checks.json`
+at the tool's root (the app ignores it): for each topic type, operations written one after
+the other, each depending on all those accepted before it. Each must be
+accepted, or refused if the step says `"refused": true`. A step may give
+itself a `name`, which is also its hash, so later steps refer to it by that
+name in their payload; and it may say who wrote it with `author`:
+
+```json
+{
+  "polls": [
+    { "name": "poll", "author": "marta", "type": "create-poll", "payload": { "question": "Sopar?", "options": ["Dijous", "Divendres"] } },
+    { "author": "joan", "type": "vote", "payload": { "poll": "poll", "option": 1 } },
+    { "author": "joan", "type": "close-poll", "payload": { "poll": "poll" }, "refused": true },
+    { "author": "marta", "type": "close-poll", "payload": { "poll": "poll" } }
+  ]
+}
+```
+
+The check gives `validate` the same `op` and `ctx` as the app (see "What
+`validate` sees"), so in the vote above `ctx.get(op.payload.poll)` is the
+poll. Cover what each rule refuses as well as what it accepts.
+
 Fix every problem it lists, and read its notes.
 
 ## 3. Publish it
