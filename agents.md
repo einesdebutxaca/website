@@ -39,8 +39,8 @@ Without git, download a template as a zip, for example
 `https://github.com/einesdebutxaca/template-app/archive/refs/heads/main.zip`.
 
 Read the template's `AGENTS.md` before changing anything: it says how that
-kind of tool is built. Give the tool its name in `manifest.json` and redraw
-`icon.svg` for it.
+kind of tool is built. Give the tool its name in `manifest.json`, redraw
+`icon.svg` for it, and say in `README.md`'s first lines what it is for.
 
 ## 2. Build the tool
 
@@ -71,7 +71,9 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
 - `icon.svg`: the tool's logo. Redraw it when the tool's purpose changes.
 - `index.html`, `app.js`, `style.css`: the tool's interface.
 - `topics/<topicType>/topic.json`: `{ "private": true | false }`.
-- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload.
+- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload,
+  with `"refersTo"` on each field that holds another operation's hash (see
+  "Check it is valid").
 - `topics/<topicType>/ops/<opType>/validate.js`:
   `export function validate(op, ctx)` returns `true` to accept.
 - `topics/<topicType>/ops/<opType>/notify.js` (optional):
@@ -82,6 +84,10 @@ kind of tool is built. Give the tool its name in `manifest.json` and redraw
   messages").
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
+- `README.md`: says that the folder is an eina de butxaca and points to this
+  guide, so whoever gets the `.tool` file later, person or agent, knows what it
+  is and how to change it. Keep it, and say in its first lines what the tool
+  is for.
 - No `__api.js`: the app serves it to the tool as it runs. Do not write one;
   the app would ignore it.
 
@@ -111,7 +117,8 @@ Topic type and operation type names use lowercase letters, digits and dashes.
   its author had not seen it when writing `op`, or if it was refused. An
   operation refers to others by carrying their hashes in its payload, such as
   the poll a vote is for in `{ poll, choices }`, and the rule looks them up
-  with `ctx.get(op.payload.poll)`.
+  with `ctx.get(op.payload.poll)`. Mark such fields in the schema with
+  `"refersTo"` (see "Check it is valid").
   It only reaches operations in the same topic: anything a rule must check
   against has to be written in that topic, such as a game's start, joins and
   moves all in `topic('game', key)`, with only an announcement in a lobby.
@@ -236,9 +243,35 @@ and script), runs in the browser and uploads nothing. Pick the file, or open
 the page with `?url=<the file's address>`. The result is in the `#result` element,
 whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
 
-Without anything else, the check only looks at the schemas, not at what
-`validate.js` decides. To test the rules, add a `checks.json` at the tool's
-root (the app ignores it): for each topic type, operations written one after
+It also tries every `validate.js` on a few hundred operations it makes up from
+your schemas, and reports a rule that never finishes, uses `Math.random` or
+something it does not have in the app (such as `Date`), or accepts an
+operation that refers to one that does not exist or is of the wrong type.
+
+For that last one, mark in the schema every field that holds the hash of
+another operation, with `"refersTo"` and the operation type it refers to (or a
+list of them). The app ignores it; the check fills those fields with hashes of
+earlier operations of the right type, of another type, and of none:
+
+```json
+{
+  "type": "object",
+  "required": ["poll", "option"],
+  "additionalProperties": false,
+  "properties": {
+    "poll": { "type": "string", "minLength": 1, "maxLength": 128, "refersTo": "create-poll" },
+    "option": { "type": "integer", "minimum": 0 }
+  }
+}
+```
+
+Give each schema `examples`: the check mixes their parts without references
+into what it makes up, and notes an operation type whose rule refused
+everything it tried.
+
+The made-up operations only catch what no rule should do; they do not know
+what this tool means each rule to accept. To test that, add a `checks.json`
+at the tool's root (the app ignores it): for each topic type, operations written one after
 the other, each depending on all those accepted before it. Each must be
 accepted, or refused if the step says `"refused": true`. A step may give
 itself a `name`, which is also its hash, so later steps refer to it by that
@@ -258,6 +291,8 @@ name in their payload; and it may say who wrote it with `author`:
 The check gives `validate` the same `op` and `ctx` as the app (see "What
 `validate` sees"), so in the vote above `ctx.get(op.payload.poll)` is the
 poll. Cover what each rule refuses as well as what it accepts.
+
+Fix every problem it lists, and read its notes.
 
 ## 3. Publish it
 
