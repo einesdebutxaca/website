@@ -109,6 +109,9 @@ Topic type and operation type names use lowercase letters, digits and dashes.
   operation refers to others by carrying their hashes in its payload, such as
   the poll a vote is for in `{ poll, choices }`, and the rule looks them up
   with `ctx.get(op.payload.poll)`.
+  It only reaches operations in the same topic: anything a rule must check
+  against has to be written in that topic, such as a game's start, joins and
+  moves all in `topic('game', key)`, with only an announcement in a lobby.
 - `ctx.getLog(hash, n)` returns up to `n` operations of the same author, in
   the same topic, ending with that one, oldest first.
 - Return exactly `true` to accept. Anything else, or throwing, refuses.
