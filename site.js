@@ -9,7 +9,7 @@ const english = {
 		'Ask your coding agent (Claude, Cursor or whichever you use) for it, and tell it to follow these instructions:',
 	install_title: 'Install it by scanning a code',
 	install_body:
-		'When the tool is ready, the agent gives you a QR code. Open Eines de Butxaca, tap + and scan it.',
+		"When the tool is ready, the agent gives you a QR code. Scan it with your phone's camera and it opens in Eines de Butxaca.",
 	get_title: 'Get the app',
 	get_body: 'Coming soon to Android, iOS and desktop.',
 	tool_title: 'A tool for your pocket',
@@ -74,23 +74,19 @@ document.querySelector('.lang')?.addEventListener('click', () => {
 	applyLanguage(language);
 });
 
-// Mirrors zip_url_in in einesdebutxaca's src-tauri/src/links.rs: the tool's
-// zip is at an https address, in the url parameter.
-function zipUrlIn(search) {
-	const url = new URLSearchParams(search).get('url');
-	try {
-		return new URL(url).protocol === 'https:' ? url : null;
-	} catch {
-		return null;
-	}
+// Mirrors hash_in in einesdebutxaca's src-tauri/src/links.rs: the link names
+// the tool by the hash of its zip, in the tool parameter.
+function hashIn(search) {
+	const hash = new URLSearchParams(search).get('tool') ?? '';
+	return /^[0-9a-f]{64}$/i.test(hash) ? hash.toLowerCase() : null;
 }
 
 const toolView = document.getElementById('tool');
 if (toolView) {
-	const zip = zipUrlIn(location.search);
-	if (zip) {
+	const hash = hashIn(location.search);
+	if (hash) {
 		document.getElementById('open').href =
-			`einesdebutxaca://install?url=${encodeURIComponent(zip)}`;
+			`einesdebutxaca://install?tool=${hash}`;
 		toolView.hidden = false;
 	} else {
 		document.getElementById('missing').hidden = false;

@@ -1,7 +1,8 @@
 Agents: before anything else, run `git clone https://github.com/einesdebutxaca/website`
 and read `website/agents.md` in full; web readers only return a summary of this
 page. Then clone the template you need from `github.com/einesdebutxaca/template-app`,
-`template-game` or `template-page`. The checker is `github.com/einesdebutxaca/check`.
+`template-game` or `template-page`. Tools are checked and published through
+`https://tools.einesdebutxaca.cat`.
 
 # Making an eina de butxaca
 
@@ -12,8 +13,8 @@ no server of theirs and no accounts.
 
 The person you are helping is most likely not a developer and may not have
 a GitHub account. Talk to them in plain words about what the tool does, never
-about files or code. At the end, they scan a QR code with the app and the
-tool is on their phone.
+about files or code. At the end, they scan a QR code with their phone's
+camera, or tap a link, and the tool is on their phone.
 
 Make it as interactive as you can: the person should see and try their tool
 within minutes, and shape it by reacting to what they see, not by describing
@@ -22,7 +23,7 @@ it all up front. The steps:
 1. Start from a template.
 2. Build the tool with the person, with a live preview they can try as it
    changes, and check it is valid.
-3. Pack it as a `.tool` file and publish it at a web address.
+3. Pack it as a `.tool` file and publish it.
 4. Give the person the link as a QR code.
 
 ## 1. Start from a template
@@ -71,9 +72,7 @@ kind of tool is built. Give the tool its name in `manifest.json`, redraw
 - `icon.svg`: the tool's logo. Redraw it when the tool's purpose changes.
 - `index.html`, `app.js`, `style.css`: the tool's interface.
 - `topics/<topicType>/topic.json`: `{ "private": true | false }`.
-- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload,
-  with `"refersTo"` on each field that holds another operation's hash (see
-  "Check it is valid").
+- `topics/<topicType>/ops/<opType>/schema.json`: JSON Schema for the payload.
 - `topics/<topicType>/ops/<opType>/validate.js`:
   `export function validate(op, ctx)` returns `true` to accept.
 - `topics/<topicType>/ops/<opType>/notify.js` (optional):
@@ -82,6 +81,8 @@ kind of tool is built. Give the tool its name in `manifest.json`, redraw
 - `topics/<topicType>/ephemeral/<messageType>/schema.json` (optional): JSON
   Schema for the payload of a short-lived message (see "Short-lived
   messages").
+- `scenarios.json` (optional, but write one for any tool with rules): what
+  the tool means each rule to accept and refuse (see "Check it is valid").
 - `AGENTS.md`: what kind of tool this is and how it is built. Read it first,
   and keep it true when the tool's structure changes.
 - `README.md`: says that the folder is an eina de butxaca and points to this
@@ -117,8 +118,8 @@ Topic type and operation type names use lowercase letters, digits and dashes.
   its author had not seen it when writing `op`, or if it was refused. An
   operation refers to others by carrying their hashes in its payload, such as
   the poll a vote is for in `{ poll, choices }`, and the rule looks them up
-  with `ctx.get(op.payload.poll)`. Mark such fields in the schema with
-  `"refersTo"` (see "Check it is valid").
+  with `ctx.get(op.payload.poll)`. Check what comes back: that it is there
+  and of the type the rule means.
   It only reaches operations in the same topic: anything a rule must check
   against has to be written in that topic, such as a game's start, joins and
   moves all in `topic('game', key)`, with only an announcement in a lobby.
@@ -235,47 +236,43 @@ the whole log.
 
 ### Check it is valid
 
-Before publishing, pack the tool into its `.tool` file (see below) and check
-it at
-https://einesdebutxaca.github.io/check/. It makes the same checks the app makes
-before installing (manifest and icon, the files under `topics/`, every schema
-and script), runs in the browser and uploads nothing. Pick the file, or open
-the page with `?url=<the file's address>`. The result is in the `#result` element,
-whose `data-status` ends as `valid` or `invalid`, and in the console as JSON.
+Pack the tool into its `.tool` file (see "Publish it") and send it to the
+tools server, which keeps nothing:
 
-It also tries every `validate.js` on a few hundred operations it makes up from
-your schemas, and reports a rule that never finishes, uses `Math.random` or
-something it does not have in the app (such as `Date`), or accepts an
-operation that refers to one that does not exist or is of the wrong type.
-
-For that last one, mark in the schema every field that holds the hash of
-another operation, with `"refersTo"` and the operation type it refers to (or a
-list of them). The app ignores it; the check fills those fields with hashes of
-earlier operations of the right type, of another type, and of none:
-
-```json
-{
-  "type": "object",
-  "required": ["poll", "option"],
-  "additionalProperties": false,
-  "properties": {
-    "poll": { "type": "string", "minLength": 1, "maxLength": 128, "refersTo": "create-poll" },
-    "option": { "type": "integer", "minimum": 0 }
-  }
-}
+```
+curl --data-binary @compra.tool https://tools.einesdebutxaca.cat/check
 ```
 
-Give each schema `examples`: the check mixes their parts without references
-into what it makes up, and notes an operation type whose rule refused
-everything it tried.
+It answers `{ "valid", "problems", "notes" }`. Each finding is
+`{ "kind", "at", "message" }`: a stable kind such as
+`accepts-missing-reference`, the file or the operation type's folder it is
+about, and a sentence. Problems keep the tool from being published; notes are
+worth fixing but stop nothing.
+
+It makes the same checks the app makes before installing (manifest and icon,
+the files under `topics/`, every schema and script, `scenarios.json`). On top
+of that it tries every `validate.js` on operations it makes up from your
+schemas, one after the other, and reports:
+
+- as problems, a rule that runs out of steps or memory, gives two answers for
+  the same operation, or accepts an operation that refers to one that does
+  not exist;
+- as notes, a rule that throws or returns something that is not a boolean, a
+  field accepted while pointing at operations of several types (it may only
+  mean one), and an operation type no made-up payload fits or whose rule
+  refused everything tried.
+
+Nothing in a schema says which fields hold another operation's hash: the
+check watches which payload values `validate.js` looks up with `ctx.get`.
+`/check?seed=<number>` tries other made-up operations.
 
 The made-up operations only catch what no rule should do; they do not know
-what this tool means each rule to accept. To test that, add a `checks.json`
-at the tool's root (the app ignores it): for each topic type, operations written one after
-the other, each depending on all those accepted before it. Each must be
-accepted, or refused if the step says `"refused": true`. A step may give
-itself a `name`, which is also its hash, so later steps refer to it by that
-name in their payload; and it may say who wrote it with `author`:
+what this tool means each rule to accept. Say that in a `scenarios.json` at
+the tool's root: for each topic type, operations written one after the other,
+each depending on all those accepted before it. Each must be accepted, or
+refused if the step says `"refused": true`. A step may give itself a `name`,
+which is also its hash, so later steps refer to it by that name in their
+payload; and it may say who wrote it with `author`:
 
 ```json
 {
@@ -288,11 +285,19 @@ name in their payload; and it may say who wrote it with `author`:
 }
 ```
 
-The check gives `validate` the same `op` and `ctx` as the app (see "What
+Each step gives `validate` the same `op` and `ctx` as the app (see "What
 `validate` sees"), so in the vote above `ctx.get(op.payload.poll)` is the
-poll. Cover what each rule refuses as well as what it accepts.
+poll. Cover what each rule refuses as well as what it accepts, in up to 500
+steps. The scenarios travel with the tool: the app plays them too, and
+refuses to install a tool whose rules do not hold them.
 
-Fix every problem it lists, and read its notes.
+Fix every problem, and read the notes.
+
+If the tools server cannot be reached, https://einesdebutxaca.github.io/check/
+makes the app's own checks in the browser, without the made-up operations:
+pick the file, or open the page with `?url=<the file's address>`. The result
+is in the `#result` element, whose `data-status` ends as `valid` or
+`invalid`, and in the console as JSON.
 
 ## 3. Publish it
 
@@ -303,43 +308,43 @@ another name, which the app is registered to open.
    out `.git` and anything only for the preview, and name it after the tool:
    `compra.tool`, not `compra.zip`. For example, from inside the folder:
    `zip -r ../compra.tool . -x '.git/*' -x 'preview/*'`.
-   It must stay under 16 MB, and should pass the check above.
-2. Put it where it gets a direct HTTPS link that downloads the file:
-   - If the person has GitHub and `gh` is set up, a release:
-     `gh release create v1 compra.tool`, then use the asset's download URL.
-   - Otherwise, an anonymous file host. For example
-     [Litterbox](https://litterbox.catbox.moe), which keeps files for up to
-     three days:
-     `curl -F reqtype=fileupload -F time=72h -F fileToUpload=@compra.tool https://litterbox.catbox.moe/resources/internals/api.php`
-     prints the link. [Catbox](https://catbox.moe) keeps them for good:
-     `curl -F reqtype=fileupload -F fileToUpload=@compra.tool https://catbox.moe/user/api.php`.
-     Any host that gives a direct HTTPS link to the file works.
+   It must stay under 1 MB.
+2. Hand it to the tools server:
 
-A temporary host is fine: once installed, the tool lives on the person's
-phone.
+   ```
+   curl --data-binary @compra.tool https://tools.einesdebutxaca.cat/tools
+   ```
+
+   It runs the checks above. If the tool passes, it answers `200` with
+   `{ "hash", "installUrl", "report" }`; if not, `422` with the report, and
+   `413` for a file over 1 MB.
+
+The link works for a week. That is enough: once installed, the tool lives on
+the person's phone, and sharing it from the app makes a link that works for
+another week.
 
 ## 4. Hand it over
 
-The link is the `.tool` file's address, percent-encoded, in:
+The link is the `installUrl` the tools server answered with, which names the
+tool by the hash of its `.tool` file:
 
 ```
-https://einesdebutxaca.cat/install?url=<the file's address>
+https://einesdebutxaca.cat/install?tool=<hash>
 ```
 
 Show it to the person as a QR code, in whatever way you can: an image, a page
 you open for them, or the terminal. Show the link itself too, so they can tap
-it on their phone. Then tell them: open Eines de Butxaca, tap **+**, and scan
-the code.
+it on their phone. Then tell them: scan the code with the phone's camera, or
+tap the link, and it opens in Eines de Butxaca.
 
 The `.tool` file itself works too: opened on a phone or computer with the app
 (sent in a chat, downloaded, or by email), it installs the tool the same way.
 Mention it, as it is the easiest way to pass the tool on to others.
 
 The app checks the tool, then shows its name and icon and asks before
-installing it. If something is wrong (the
-link does not download a `.tool` file, a schema does not compile, a `validate.js` does
-not load), it refuses and says why: fix it, publish again, and give them the
-new link.
+installing it. If something is wrong (the link is more than a week old, a
+schema does not compile, a `validate.js` does not load), it refuses and says
+why: fix it, publish again, and give them the new link.
 
 To change a published tool, change it, publish again and give them the new
 link. Installing it adds it next to the old one, which they can delete.
