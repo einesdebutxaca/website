@@ -34,7 +34,7 @@ Pick the template closest to what they want and copy it into a new folder:
 |---|---|---|
 | app | lists, trackers, everyday tools | https://github.com/einesdebutxaca/template-app |
 | game | something playful on a canvas | https://github.com/einesdebutxaca/template-game |
-| page | a simple website, usually no shared data | https://github.com/einesdebutxaca/template-page |
+| page | a simple website, or a small tool with no libraries | https://github.com/einesdebutxaca/template-page |
 
 Without git, download a template as a zip, for example
 `https://github.com/einesdebutxaca/template-app/archive/refs/heads/main.zip`.
@@ -98,6 +98,12 @@ Topic type and operation type names use lowercase letters, digits and dashes.
 
 - No build step: the files run exactly as written. No npm, no bundler.
 - No network: the tool cannot fetch anything from outside its own folder.
+  `fetch` of its own files, such as `manifest.json`, works.
+- No `alert()`, `prompt()` or `confirm()`: the tool runs sandboxed, where
+  they do nothing. Ask with a `<dialog>` or the template's own dialogs.
+- Libraries are optional. The app template carries Framework7 (about half of
+  the 1 MB a `.tool` file may weigh); a tool of plain HTML, CSS and
+  JavaScript is fine, and the page template is where it starts.
 - Changing the interface is free. Changing anything under `topics/` makes the
   tool's data separate from what earlier versions wrote, so people on an
   older version stop seeing each other's. Only do it when the request cannot
